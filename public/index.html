@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Briefing</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-hover: #79b8ff;
+      --success: #3fb950;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 2rem;
+    }
+
+    .search-wrap {
+      width: 100%;
+      max-width: 420px;
+      margin-bottom: 2rem;
+    }
+
+    .search-bar {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      font-size: 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]::placeholder {
+      color: var(--text-muted);
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      padding: 0.75rem 1.25rem;
+      font-size: 1rem;
+      font-weight: 500;
+      background: var(--accent);
+      color: var(--bg);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background: var(--accent-hover);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .briefing-card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      text-align: left;
+    }
+
+    .briefing-card h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin: 0 0 1rem 0;
+    }
+
+    .briefing-card .summary,
+    .briefing-card .fun_fact {
+      margin-bottom: 1rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    .briefing-card .fun_fact {
+      padding: 0.75rem;
+      background: rgba(88, 166, 255, 0.08);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 6px 6px 0;
+    }
+
+    .briefing-card .related_topics {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .briefing-card .related_topics span {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .briefing-card .related_topics ul {
+      margin: 0.5rem 0 0 0;
+      padding-left: 1.25rem;
+      color: var(--text);
+    }
+
+    .error {
+      color: #f85149;
+      background: rgba(248, 81, 73, 0.1);
+      border: 1px solid rgba(248, 81, 73, 0.3);
+      border-radius: 8px;
+      padding: 1rem;
+      max-width: 560px;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>AI Briefing</h1>
+  <p class="subtitle">Enter a topic for a quick, fun briefing.</p>
+
+  <div class="search-wrap">
+    <div class="search-bar">
+      <input
+        type="text"
+        id="topic"
+        placeholder="e.g. space, coffee, machine learning"
+        autocomplete="off"
+      />
+      <button type="button" id="search">Get briefing</button>
+    </div>
+  </div>
+
+  <div id="result" class="hidden"></div>
+
+  <script>
+    const topicInput = document.getElementById('topic');
+    const searchBtn = document.getElementById('search');
+    const resultEl = document.getElementById('result');
+
+    async function fetchBriefing() {
+      const topic = topicInput.value.trim() || 'general knowledge';
+      searchBtn.disabled = true;
+      resultEl.classList.add('hidden');
+      resultEl.innerHTML = '';
+
+      try {
+        const res = await fetch(`/briefing?topic=${encodeURIComponent(topic)}`);
+        const data = await res.json();
+
+        resultEl.innerHTML = `
+          <div class="briefing-card">
+            <h2>Topic: ${escapeHtml(data.topic)}</h2>
+            <p class="summary"><strong>Summary:</strong> ${escapeHtml(data.summary)}</p>
+            <p class="fun_fact"><strong>Fun fact:</strong> ${escapeHtml(data.fun_fact)}</p>
+            <div class="related_topics">
+              <span>Related topics:</span>
+              <ul>
+                ${(data.related_topics || []).map(t => `<li>${escapeHtml(t)}</li>`).join('')}
+              </ul>
+            </div>
+          </div>
+        `;
+        resultEl.classList.remove('hidden');
+      } catch (err) {
+        resultEl.innerHTML = `<p class="error">Could not load briefing: ${escapeHtml(err.message)}</p>`;
+        resultEl.classList.remove('hidden');
+      } finally {
+        searchBtn.disabled = false;
+      }
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    searchBtn.addEventListener('click', fetchBriefing);
+    topicInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') fetchBriefing();
+    });
+  </script>
+</body>
+</html>
